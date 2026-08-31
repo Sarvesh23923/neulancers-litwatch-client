@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexOps Preview</title>
+<style>
+  /* ============ TOKENS — pulled straight from src/app/globals.css + colors.css, light only ============ */
+  :root {
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface2: #f4f6f9;
+    --border: #dde1e7;
+    --border2: #e8ebf0;
+
+    --text: #1a1d23;
+    --text2: #4b5563;
+    --text3: #9ca3af;
+
+    --accent: #371e71;
+    --accent-dim: rgba(55, 30, 113, 0.09);
+    --gold: #c47a0a;
+    --gold-dim: rgba(196, 122, 10, 0.12);
+    --red: #c0392b;
+    --red-dim: rgba(192, 57, 43, 0.1);
+    --green: #1e7e34;
+    --green-dim: rgba(30, 126, 52, 0.1);
+    --teal: #0c7b83;
+    --teal-dim: rgba(12, 123, 131, 0.1);
+
+    --sidebar-w: 232px;
+    --header-h: 54px;
+    --radius: 8px;
+    --radius-lg: 12px;
+
+    --shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.1);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, monospace;
+  }
+
+  /* ============ RESET / BASE — same fixed-viewport shell as the app: the
+     page itself never scrolls, individual panes do ============ */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html, body {
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+  h1, h2, h3 { margin: 0; }
+  p { margin: 0; }
+  button { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* ============ APP FRAME ============ */
+  .app-frame { display: flex; height: 100vh; width: 100vw; }
+
+  /* ============ SIDEBAR — mirrors src/containers/Sidebar/Sidebar.tsx ============ */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    height: 100%;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    transition: transform 0.2s ease;
+  }
+  .sidebar-head {
+    height: var(--header-h);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-mark {
+    width: 32px; height: 32px; border-radius: var(--radius);
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 13px; flex-shrink: 0;
+  }
+  .sidebar-brand { flex: 1; }
+  .sidebar-brand-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .sidebar-brand-tag { font-size: 10px; font-weight: 500; letter-spacing: 0.04em; color: var(--text3); }
+  .sidebar-close {
+    display: none;
+    width: 28px; height: 28px; border-radius: var(--radius); border: none; background: transparent;
+    color: var(--text3); cursor: pointer; align-items: center; justify-content: center;
+  }
+
+  /* mirrors components/Sidebar/ActiveClientDropdown.tsx */
+  .active-client { border-bottom: 1px solid var(--border); padding: 12px 16px; }
+  .active-client-label { font-size: 10px; font-weight: 500; letter-spacing: 0.04em; color: var(--text3); }
+  .active-client-trigger {
+    margin-top: 8px; width: 100%; display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px;
+    background: var(--surface); cursor: pointer; text-align: left;
+  }
+  .active-client-trigger:hover { background: var(--surface2); }
+  .active-client-dot {
+    width: 24px; height: 24px; border-radius: var(--radius); background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .active-client-name { font-size: 13px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 0; }
+  .sidebar-section { margin-bottom: 16px; }
+  .sidebar-section-title {
+    padding: 0 16px 6px; font-size: 10px; font-weight: 500; letter-spacing: 0.04em; color: var(--text3);
+  }
+  .nav-item {
+    position: relative; margin: 0 12px; border-radius: var(--radius);
+  }
+  .nav-item a, .nav-item button {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 10px; border-radius: var(--radius); text-decoration: none;
+    font-size: 13px; font-weight: 500; color: var(--text2);
+    background: none; border: none; cursor: pointer; text-align: left;
+  }
+  .nav-item a:hover, .nav-item button:hover { background: var(--surface2); }
+  .nav-item.active a, .nav-item.active button { background: var(--accent-dim); color: var(--accent); }
+  .nav-item.active::before {
+    content: ""; position: absolute; left: -12px; top: 4px; bottom: 4px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--accent);
+  }
+  /* every nav item except API Keys and Client Portal — this file only has
+     those two pages, so the rest are disabled rather than dead-looking links */
+  .nav-item.disabled a, .nav-item.disabled button {
+    color: var(--text3); cursor: not-allowed; pointer-events: none;
+  }
+  .nav-item.disabled .nav-badge { opacity: 0.6; }
+  .nav-icon { width: 16px; text-align: center; font-size: 13px; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto; background: var(--accent); color: #fff; border-radius: 10px;
+    padding: 1px 6px; font-size: 10px; font-weight: 700;
+  }
+
+  .sidebar-foot { border-top: 1px solid var(--border); padding: 12px 16px; }
+  .sidebar-foot-row { display: flex; align-items: center; gap: 6px; }
+  .sidebar-foot-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .sidebar-foot-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .sidebar-foot-meta { margin-top: 2px; font-size: 11px; color: var(--text3); }
+
+  .sidebar-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.3); z-index: 30;
+  }
+
+  /* ============ MAIN COLUMN ============ */
+  .main-col {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    margin-left: var(--sidebar-w);
+    height: 100%;
+  }
+
+  /* ============ HEADER — mirrors src/containers/Header/Header.tsx ============ */
+  .topheader {
+    height: var(--header-h); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); background: var(--surface);
+    padding: 0 20px; gap: 14px;
+  }
+  .crumb { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+  .crumb .muted { color: var(--text3); white-space: nowrap; }
+  .crumb .current { font-weight: 600; color: var(--text); white-space: nowrap; }
+  .menu-btn {
+    display: none; width: 32px; height: 32px; border-radius: var(--radius); border: none; background: none;
+    color: var(--text3); cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .search-chip {
+    display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 7px 8px 7px 12px; color: var(--text3); font-size: 12px;
+    background: var(--surface); cursor: pointer; font-family: inherit;
+  }
+  .search-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .search-kbd {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--text3);
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+  }
+  .icon-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+    padding: 7px 11px; font-size: 13px; color: var(--text); cursor: pointer; text-decoration: none;
+  }
+  .icon-btn:hover { background: var(--surface2); }
+  .account-chip {
+    display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--surface2); cursor: pointer;
+  }
+  .account-avatar {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--teal-dim); color: var(--teal);
+    display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700;
+  }
+  .account-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  @media (max-width: 720px) { .search-chip, .account-name { display: none; } }
+
+  /* ============ GLOBAL SEARCH — a ⌘K command palette, not a page, same as
+     the mockup's own openSearch()/closeSearch() and .srch-box ============ */
+  .search-backdrop {
+    position: fixed; inset: 0; z-index: 110; display: none;
+    background: rgba(0, 0, 0, 0.35); backdrop-filter: blur(2px);
+    align-items: flex-start; justify-content: center; padding: 12vh 20px 20px;
+  }
+  .search-backdrop.open { display: flex; }
+  .search-box {
+    width: 100%; max-width: 620px; max-height: 68vh; display: flex; flex-direction: column;
+    background: var(--surface); border-radius: var(--radius-lg); overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+  .search-input-row {
+    display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .search-input-row .glyph { color: var(--text3); font-size: 15px; flex-shrink: 0; }
+  .search-input-row input {
+    flex: 1; border: none; outline: none; background: none; color: var(--text);
+    font-size: 14px; font-family: inherit;
+  }
+  .search-input-row input::placeholder { color: var(--text3); }
+  .search-esc {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--text3);
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; flex-shrink: 0;
+  }
+  .search-results { overflow-y: auto; padding: 8px; }
+  .search-group-label {
+    padding: 8px 8px 4px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--text3);
+  }
+  .search-row {
+    display: flex; align-items: center; gap: 11px; width: 100%; border: none; background: none;
+    padding: 8px 8px; border-radius: var(--radius); cursor: pointer; text-align: left; font-family: inherit;
+  }
+  .search-row:hover, .search-row.hi { background: var(--accent-dim); }
+  .search-row-icon {
+    width: 26px; height: 26px; border-radius: var(--radius); flex-shrink: 0;
+    background: var(--surface2); color: var(--text2);
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .search-row-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .search-row-meta { margin-top: 1px; font-size: 10.5px; color: var(--text3); }
+  .search-row-go { margin-left: auto; font-size: 11px; color: var(--text3); flex-shrink: 0; }
+  .search-empty { padding: 30px 16px; text-align: center; font-size: 12px; color: var(--text3); }
+
+  /* ============ CONTENT / VIEW SWITCHING ============ */
+  .content { flex: 1; overflow-y: auto; }
+  .shell { max-width: 1180px; margin: 0 auto; padding: 20px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ============ HERO (Client Portal) ============ */
+  .hero { padding-bottom: 20px; }
+  .hero h1 { font-size: 19px; font-weight: 700; }
+  .hero p { margin-top: 6px; color: var(--text2); font-size: 13px; max-width: 52ch; }
+  .hero-meta { font-size: 11.5px; color: var(--text3); margin-top: 10px; }
+  .hero-meta strong { color: var(--text2); font-weight: 600; }
+
+  /* ============ PAGE HEAD (API Keys) ============ */
+  .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .page-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .page-title .glyph { color: var(--text2); }
+
+  /* ============ STAT ROW — matches components/KpiGrid ============ */
+  .stats { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); margin-bottom: 20px; }
+  @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); }
+  .stat-value { margin-top: 6px; font-size: clamp(18px, 1.6vw, 26px); font-weight: 800; font-family: var(--font-mono); letter-spacing: -0.01em; }
+  .stat-meta { margin-top: 4px; font-size: 11px; color: var(--text3); }
+  .stat.ok .stat-value { color: var(--green); }
+  .stat.warn .stat-value { color: var(--gold); }
+  .stat.bad .stat-value { color: var(--red); }
+
+  /* ============ SECTION SHELL ============ */
+  .section { margin-bottom: 20px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .section-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .section-title .glyph { color: var(--text2); font-size: 13px; }
+  .section-sub { font-size: 11.5px; color: var(--text3); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+  .card-pad { padding: 16px; }
+
+  /* ============ ACTION-NEEDED CARD (mini-note.warn convention) ============ */
+  .action-card {
+    border-left: 3px solid var(--gold);
+    padding: 16px 18px;
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between;
+  }
+  .action-card h3 { font-size: 13px; font-weight: 700; }
+  .action-card .checklist { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .action-card .checklist li { list-style: none; font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 8px; }
+  .action-card .checklist li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+
+  .btn {
+    appearance: none; border: none; cursor: pointer; font-family: inherit;
+    font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 8px 14px;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-ghost { background: var(--surface); color: var(--text3); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: var(--surface); color: var(--red); border: 1px solid rgba(192, 57, 43, 0.3); }
+  .btn-danger:hover { background: var(--red-dim); }
+  .btn-sm { padding: 6px 10px; font-size: 11px; }
+
+  /* ============ MATTER CARDS (Client Portal) ============ */
+  .matters { display: flex; flex-direction: column; gap: 10px; }
+  .matter { padding: 0; overflow: hidden; }
+  .matter summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .matter summary::-webkit-details-marker { display: none; }
+  .matter-id {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--accent);
+    background: var(--accent-dim); border: 1px solid rgba(55, 30, 113, 0.2);
+    padding: 2px 7px; border-radius: 4px; flex-shrink: 0;
+  }
+  .matter-title { font-size: 13px; font-weight: 700; }
+  .matter-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .matter-main { flex: 1; min-width: 200px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700;
+    padding: 3px 8px; border-radius: 4px; white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .pill-warn { background: var(--gold-dim); color: var(--gold); }
+  .pill-progress { background: var(--accent-dim); color: var(--accent); }
+  .pill-done, .pill-ok { background: var(--green-dim); color: var(--green); }
+  .pill-bad { background: var(--red-dim); color: var(--red); }
+  .pill-off { background: var(--surface2); color: var(--text3); }
+  /* one tone per role (Team & Roles) — kept distinct from the status pills above */
+  .pill-role-partner { background: var(--accent-dim); color: var(--accent); }
+  .pill-role-reviewer { background: var(--teal-dim); color: var(--teal); }
+  .pill-role-associate { background: var(--gold-dim); color: var(--gold); }
+  .pill-role-client { background: var(--surface2); color: var(--text3); }
+  .matter-chevron { color: var(--text3); font-size: 11px; transition: transform 0.18s ease; flex-shrink: 0; }
+  .matter[open] .matter-chevron { transform: rotate(180deg); }
+  .matter-body {
+    padding: 0 16px 16px; border-top: 1px solid var(--border2);
+    display: grid; gap: 16px; grid-template-columns: 1.4fr 1fr;
+  }
+  @media (max-width: 640px) { .matter-body { grid-template-columns: 1fr; } }
+  .matter-body-block { padding-top: 14px; }
+  .matter-body-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); margin-bottom: 6px; }
+  .matter-body-text { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .consultant-row { display: flex; align-items: center; gap: 9px; margin-top: 2px; }
+  .avatar-sm {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; background: var(--teal-dim); color: var(--teal);
+    display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700;
+  }
+
+  /* ============ TIMELINE ============ */
+  .timeline { display: flex; flex-direction: column; }
+  .timeline-row { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border2); }
+  .timeline-row:last-child { border-bottom: none; }
+  .timeline-dot-wrap { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; padding-top: 3px; }
+  .timeline-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .timeline-text { font-size: 12px; color: var(--text); }
+  .timeline-time { font-size: 10.5px; color: var(--text3); margin-top: 2px; font-family: var(--font-mono); }
+
+  /* ============ TWO COL ============ */
+  .two-col { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: start; }
+  .two-col.even { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ============ CONSULTANT CARD ============ */
+  .consultant-card { padding: 16px; }
+  .consultant-head { display: flex; gap: 12px; align-items: center; }
+  .avatar-lg {
+    width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; background: var(--accent-dim); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+  }
+  .consultant-name { font-size: 13px; font-weight: 700; }
+  .consultant-firm { font-size: 11.5px; color: var(--text3); margin-top: 1px; }
+  .consultant-details { margin-top: 14px; display: flex; flex-direction: column; gap: 0; }
+  .consultant-details div { display: flex; justify-content: space-between; font-size: 11.5px; padding: 8px 0; border-top: 1px solid var(--border2); }
+  .consultant-details span:first-child { color: var(--text3); }
+  .consultant-details span:last-child { color: var(--text); font-weight: 600; }
+  .consultant-card .btn { width: 100%; justify-content: center; margin-top: 14px; }
+
+  .note {
+    border-left: 3px solid var(--accent); background: var(--accent-dim); padding: 12px 14px;
+    border-radius: 0 6px 6px 0; font-size: 11.5px; color: var(--text2); line-height: 1.55; margin-top: 20px;
+  }
+  .note strong { color: var(--text); }
+  .note.top { margin-top: 0; margin-bottom: 16px; }
+  .note.warn { border-left-color: var(--gold); background: var(--gold-dim); }
+  .note.danger { border-left-color: var(--red); background: var(--red-dim); }
+
+  /* ============ DATA TABLE (API Keys) ============ */
+  .table-wrap { overflow-x: auto; }
+  table.data { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.data thead tr { border-bottom: 2px solid var(--border); }
+  table.data thead th {
+    padding: 9px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text3); text-align: left; white-space: nowrap; background: var(--surface2);
+  }
+  table.data tbody tr { border-bottom: 1px solid var(--border2); }
+  table.data tbody tr:last-child { border-bottom: none; }
+  table.data tbody td { padding: 11px 12px; color: var(--text); vertical-align: middle; }
+  .key-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .key-scope { margin-top: 2px; font-size: 10.5px; color: var(--text3); }
+  .key-value {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--text2);
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 4px 8px;
+  }
+  .copy-btn { border: none; background: none; cursor: pointer; color: var(--text3); font-size: 11px; padding: 0; line-height: 1; }
+  .copy-btn:hover { color: var(--accent); }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .muted-cell { color: var(--text3); font-size: 11.5px; }
+
+  /* ============ LIFECYCLE / SCOPE CARDS (API Keys) ============ */
+  .steps-list .step { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border2); }
+  .steps-list .step:last-child { border-bottom: none; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--accent-dim); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .step-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .step-detail { margin-top: 2px; font-size: 11.5px; color: var(--text3); line-height: 1.5; }
+
+  .scope-box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); padding: 12px 14px; }
+  .scope-box.no { background: rgba(192, 57, 43, 0.04); border-color: rgba(192, 57, 43, 0.18); }
+  .scope-box div { display: flex; gap: 9px; align-items: flex-start; padding: 4px 0; font-size: 11.5px; color: var(--text2); }
+  .scope-box b { font-family: var(--font-mono); font-weight: 700; flex-shrink: 0; }
+  .scope-box.no b { color: var(--red); }
+  .scope-box:not(.no) b { color: var(--green); }
+
+  /* ============ TEAM & ROLES ============ */
+  .member-cell { display: flex; align-items: center; gap: 10px; }
+  .member-avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: var(--accent-dim); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+  }
+  .member-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .member-email { margin-top: 1px; font-size: 10.5px; color: var(--text3); }
+  .role-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 700px) { .role-grid { grid-template-columns: 1fr; } }
+  .role-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 14px; background: var(--surface2); }
+  .role-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .role-card-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .role-card ul { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .role-card li { list-style: none; font-size: 11px; color: var(--text2); display: flex; gap: 7px; align-items: flex-start; line-height: 1.4; }
+  .role-card li b { flex-shrink: 0; font-family: var(--font-mono); }
+  .role-card li.can b { color: var(--green); }
+  .role-card li.cannot b { color: var(--red); }
+
+  /* ============ MODAL — matches components/Modal/Modal.tsx (no close-on-backdrop-click) ============ */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 14px; width: 100%; max-width: 480px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2); max-height: 86vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal.wide { max-width: 520px; }
+  .modal.narrow { max-width: 440px; }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 16px 18px; border-bottom: 1px solid var(--border); background: var(--surface2);
+  }
+  .modal-head h3 { font-size: 14px; font-weight: 700; }
+  .modal-close {
+    width: 26px; height: 26px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface);
+    color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .modal-close:hover { border-color: var(--red); color: var(--red); }
+  .modal-body { padding: 18px; overflow-y: auto; }
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 26px 16px; text-align: center;
+    background: var(--surface2); cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .drop-zone:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .drop-zone .glyph { font-size: 20px; color: var(--text3); }
+  .drop-zone p { margin-top: 6px; font-size: 11.5px; color: var(--text3); }
+  .modal-body ul { margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .modal-body ul li { list-style: none; font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 8px; }
+  .modal-body ul li::before { content: "✓"; color: var(--green); font-weight: 700; font-size: 11px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+  .field .hint { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+  .field input[type="text"], .field select {
+    width: 100%; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px;
+    background: var(--surface); color: var(--text); font-size: 12.5px; font-family: inherit;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; font-size: 12px; color: var(--text2); }
+  .checkbox-row input { margin-top: 2px; accent-color: var(--accent); }
+
+  .reveal-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; color: var(--text);
+  }
+  .reveal-warn { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 11.5px; color: var(--text2); line-height: 1.5; }
+
+  footer.foot { text-align: center; padding: 22px 20px 6px; font-size: 11px; color: var(--text3); }
+
+  /* ============ MOBILE: sidebar becomes an off-canvas drawer ============ */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .app-frame.menu-open .sidebar { transform: translateX(0); }
+    .app-frame.menu-open .sidebar-backdrop { display: block; }
+    .sidebar-close { display: flex; }
+    .main-col { margin-left: 0; }
+    .menu-btn { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-frame" id="appFrame">
+
+  <div class="sidebar-backdrop" onclick="document.getElementById('appFrame').classList.remove('menu-open')"></div>
+
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-mark">Lx</div>
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-name">LexOps</div>
+        <div class="sidebar-brand-tag">GST LITIGATION AI</div>
+      </div>
+      <button class="sidebar-close" type="button" onclick="document.getElementById('appFrame').classList.remove('menu-open')">✕</button>
+    </div>
+
+    <!-- mirrors components/Sidebar/ActiveClientDropdown.tsx -->
+    <div class="active-client">
+      <div class="active-client-label">ACTIVE CLIENT</div>
+      <button class="active-client-trigger" type="button">
+        <span class="active-client-dot">M</span>
+        <span class="active-client-name">Mahindra Agri</span>
+      </button>
+    </div>
+
+    <!-- same five sections as constants/navigation.ts, rendered exactly as Sidebar.tsx does.
+         Two items are wired to showView() — the pages this file actually has;
+         the rest carry .disabled, since this file has nothing to send them to. -->
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">COMMAND</div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">⬡</span>Command Hub</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">⊡</span>Notice Workbench</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">◈</span>Litigation Spine</a></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">INTELLIGENCE</div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">≡</span>Notice Register</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">⏱</span>Deadline Tracker</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">◉</span>State Coverage</a></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">CASEWORK</div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">◎</span>Review Queue</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">⇧</span>Filing &amp; Ack</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">▤</span>Documents</a></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">PRACTICE</div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">◈</span>Client Management</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">⚯</span>GSTIN Connections</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">≋</span>Sync &amp; API Usage</a></div>
+        <div class="nav-item" id="nav-api-keys"><button type="button" onclick="showView('api-keys', this)"><span class="nav-icon">⚿</span>API Keys</button></div>
+        <div class="nav-item active" id="nav-client-portal"><button type="button" onclick="showView('client-portal', this)"><span class="nav-icon">◫</span>Client Portal</button></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">ACCOUNT</div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">◎</span>Subscription</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">◔</span>Notifications</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">▦</span>Reports &amp; Export</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">⎔</span>Audit Log</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">?</span>Help &amp; Support</a></div>
+        <div class="nav-item disabled"><a href="#" tabindex="-1"><span class="nav-icon">⚙</span>Settings</a></div>
+        <div class="nav-item" id="nav-team"><button type="button" onclick="showView('team', this)"><span class="nav-icon">⚇</span>Team &amp; Roles</button></div>
+        <div class="nav-item disabled"><button type="button" tabindex="-1"><span class="nav-icon">✦</span>AI Copilot<span class="nav-badge">AI</span></button></div>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sidebar-foot-row">
+        <span class="sidebar-foot-dot"></span>
+        <span class="sidebar-foot-name">Mahindra Agri Solutions Ltd.</span>
+      </div>
+      <div class="sidebar-foot-meta">Agri-Input Manufacturing · FY 2024-25</div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <div class="topheader">
+      <div class="crumb">
+        <button class="menu-btn" type="button" onclick="document.getElementById('appFrame').classList.add('menu-open')">☰</button>
+        <span class="muted">Mahindra Agri Solutions Ltd.</span>
+        <span class="muted">›</span>
+        <span class="current" id="crumbCurrent">Client Portal</span>
+      </div>
+      <div class="header-right">
+        <button class="search-chip" type="button" onclick="openSearch()">
+          <span>⌕</span><span>Search</span><span class="search-kbd">⌘K</span>
+        </button>
+        <a class="icon-btn" href="#" title="Notifications">◔</a>
+        <div class="account-chip">
+          <div class="account-avatar">N</div>
+          <span class="account-name">CA Naveen Raj</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ============ VIEW: CLIENT PORTAL ============ -->
+      <div class="view active" id="view-client-portal">
+        <div class="shell">
+          <div class="hero">
+            <h1>Hello, Mahindra Agri Solutions</h1>
+            <p>Your GST notices are being handled by N. Raj &amp; Associates. Here's where every matter currently stands.</p>
+            <div class="hero-meta">Chartered accountant on record: <strong>CA Naveen Raj</strong> · Membership <strong>228841</strong></div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label">Open Matters</div>
+              <div class="stat-value tabular">2</div>
+              <div class="stat-meta">Being actively worked on</div>
+            </div>
+            <div class="stat warn">
+              <div class="stat-label">Needs Your Input</div>
+              <div class="stat-value tabular">1</div>
+              <div class="stat-meta">Documents requested</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Next Deadline</div>
+              <div class="stat-value tabular">4d</div>
+              <div class="stat-meta">Registration cancellation reply</div>
+            </div>
+            <div class="stat ok">
+              <div class="stat-label">Resolved This Year</div>
+              <div class="stat-value tabular">6</div>
+              <div class="stat-meta">Closed with no further action</div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="card action-card">
+              <div>
+                <h3>Documents needed for your Registration Cancellation matter</h3>
+                <ul class="checklist">
+                  <li>Purchase invoices, April–June 2024</li>
+                  <li>Godown lease agreement</li>
+                </ul>
+              </div>
+              <button class="btn btn-primary" type="button" onclick="document.getElementById('uploadModal').classList.add('open')">
+                <span>⇧</span> Upload documents
+              </button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <div class="section-title"><span class="glyph">◈</span> Your Matters</div>
+              <div class="section-sub">Click a matter to see the latest update</div>
+            </div>
+            <div class="matters">
+
+              <details class="matter card" open>
+                <summary>
+                  <span class="matter-id">REG-17</span>
+                  <div class="matter-main">
+                    <div class="matter-title">Registration Cancellation Notice</div>
+                    <div class="matter-sub">Filed against GSTIN 27AABCM4321K1Z5 · opened 12 Jul 2026</div>
+                  </div>
+                  <span class="pill pill-warn">Awaiting your documents</span>
+                  <span class="matter-chevron">▾</span>
+                </summary>
+                <div class="matter-body">
+                  <div class="matter-body-block">
+                    <div class="matter-body-label">What's happening</div>
+                    <div class="matter-body-text">
+                      The department asked why this registration should stay active. Your CA has drafted a reply but needs the purchase invoices and lease agreement above before it can be filed — the reply is due in 4 days.
+                    </div>
+                  </div>
+                  <div class="matter-body-block">
+                    <div class="matter-body-label">Handled by</div>
+                    <div class="consultant-row">
+                      <div class="avatar-sm">NR</div>
+                      <div>
+                        <div style="font-size:12px;font-weight:600;">CA Naveen Raj</div>
+                        <div style="font-size:10.5px;color:var(--text3);">N. Raj &amp; Associates</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <details class="matter card">
+                <summary>
+                  <span class="matter-id">ASMT-10</span>
+                  <div class="matter-main">
+                    <div class="matter-title">Scrutiny of Returns</div>
+                    <div class="matter-sub">Filed against GSTIN 27AABCM4321K1Z5 · opened 03 Jul 2026</div>
+                  </div>
+                  <span class="pill pill-progress">In progress</span>
+                  <span class="matter-chevron">▾</span>
+                </summary>
+                <div class="matter-body">
+                  <div class="matter-body-block">
+                    <div class="matter-body-label">What's happening</div>
+                    <div class="matter-body-text">
+                      A discrepancy was flagged between two returns. Your CA has already drafted the response and is doing a final review before it's filed — no action needed from you right now.
+                    </div>
+                  </div>
+                  <div class="matter-body-block">
+                    <div class="matter-body-label">Handled by</div>
+                    <div class="consultant-row">
+                      <div class="avatar-sm">NR</div>
+                      <div>
+                        <div style="font-size:12px;font-weight:600;">CA Naveen Raj</div>
+                        <div style="font-size:10.5px;color:var(--text3);">N. Raj &amp; Associates</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <details class="matter card">
+                <summary>
+                  <span class="matter-id">MOV-07</span>
+                  <div class="matter-main">
+                    <div class="matter-title">Detention of Goods in Transit</div>
+                    <div class="matter-sub">Filed against GSTIN 29AABCM4321K1Z9 · closed 06 Jul 2026</div>
+                  </div>
+                  <span class="pill pill-done">Resolved</span>
+                  <span class="matter-chevron">▾</span>
+                </summary>
+                <div class="matter-body">
+                  <div class="matter-body-block">
+                    <div class="matter-body-label">What's happening</div>
+                    <div class="matter-body-text">
+                      The reply was filed and acknowledged by the department (ARN AD270726001284K). The goods were released and no further action is needed on this matter.
+                    </div>
+                  </div>
+                  <div class="matter-body-block">
+                    <div class="matter-body-label">Handled by</div>
+                    <div class="consultant-row">
+                      <div class="avatar-sm">VK</div>
+                      <div>
+                        <div style="font-size:12px;font-weight:600;">CA Vijay Krishnaswamy</div>
+                        <div style="font-size:10.5px;color:var(--text3);">VK &amp; Co., Bengaluru</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="section" style="margin-bottom:0;">
+              <div class="section-head">
+                <div class="section-title"><span class="glyph">◔</span> Recent Updates</div>
+              </div>
+              <div class="card timeline">
+                <div class="timeline-row">
+                  <div class="timeline-dot-wrap"><span class="timeline-dot"></span></div>
+                  <div>
+                    <div class="timeline-text">Your CA drafted a reply for the Scrutiny of Returns notice</div>
+                    <div class="timeline-time">2 days ago</div>
+                  </div>
+                </div>
+                <div class="timeline-row">
+                  <div class="timeline-dot-wrap"><span class="timeline-dot" style="background:var(--gold)"></span></div>
+                  <div>
+                    <div class="timeline-text">A new notice arrived — Registration Cancellation, reply needed</div>
+                    <div class="timeline-time">6 days ago</div>
+                  </div>
+                </div>
+                <div class="timeline-row">
+                  <div class="timeline-dot-wrap"><span class="timeline-dot" style="background:var(--green)"></span></div>
+                  <div>
+                    <div class="timeline-text">Detention matter closed — goods released, nothing further owed</div>
+                    <div class="timeline-time">3 weeks ago</div>
+                  </div>
+                </div>
+                <div class="timeline-row">
+                  <div class="timeline-dot-wrap"><span class="timeline-dot"></span></div>
+                  <div>
+                    <div class="timeline-text">GSTIN 27AABCM4321K1Z5 connected for automatic notice retrieval</div>
+                    <div class="timeline-time">1 month ago</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section" style="margin-bottom:0;">
+              <div class="section-head">
+                <div class="section-title"><span class="glyph">✦</span> Your Consultant</div>
+              </div>
+              <div class="card consultant-card">
+                <div class="consultant-head">
+                  <div class="avatar-lg">NR</div>
+                  <div>
+                    <div class="consultant-name">CA Naveen Raj</div>
+                    <div class="consultant-firm">N. Raj &amp; Associates, Chartered Accountants</div>
+                  </div>
+                </div>
+                <div class="consultant-details">
+                  <div><span>Email</span><span>to.naveenraj@gmail.com</span></div>
+                  <div><span>Phone</span><span>+91 98430 00000</span></div>
+                  <div><span>Response time</span><span>Within 4 hours</span></div>
+                </div>
+                <button class="btn btn-primary" type="button">Send a message</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="note">
+            <strong>This portal is read-only.</strong> You can see every matter's status and upload what's requested, but replies are only ever filed by your chartered accountant — nothing here changes what's submitted to the department without their review.
+          </div>
+        </div>
+
+        <footer class="foot">LexOps · Client Portal · Data shown is illustrative</footer>
+      </div>
+
+      <!-- ============ VIEW: API KEY MANAGEMENT ============ -->
+      <div class="view" id="view-api-keys">
+        <div class="shell">
+
+          <div class="page-head">
+            <div class="page-title"><span class="glyph">⚿</span> API Key Management</div>
+            <button class="btn btn-primary" type="button" onclick="document.getElementById('createModal').classList.add('open')">
+              <span>＋</span> Generate new key
+            </button>
+          </div>
+
+          <div class="stats">
+            <div class="stat ok">
+              <div class="stat-label">Active Keys</div>
+              <div class="stat-value tabular">2</div>
+              <div class="stat-meta">Currently authenticating requests</div>
+            </div>
+            <div class="stat warn">
+              <div class="stat-label">Expiring Soon</div>
+              <div class="stat-value tabular">1</div>
+              <div class="stat-meta">Within 15 days</div>
+            </div>
+            <div class="stat bad">
+              <div class="stat-label">Expired / Revoked</div>
+              <div class="stat-value tabular">2</div>
+              <div class="stat-meta">No longer accepted</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Calls This Cycle</div>
+              <div class="stat-value tabular">1,842</div>
+              <div class="stat-meta">Across all active keys</div>
+            </div>
+          </div>
+
+          <div class="note warn top">
+            <strong>Zoho Books Sync expires in 5 days.</strong> Regenerate it before 31 Jul 2026 or the integration will stop authenticating — nothing already synced is affected.
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <div class="section-title"><span class="glyph">⚿</span> Keys (4)</div>
+              <div class="section-sub">Each key is scoped to what it reads — never write access</div>
+            </div>
+            <div class="card">
+              <div class="table-wrap">
+                <table class="data">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Key</th>
+                      <th>Created</th>
+                      <th>Expires</th>
+                      <th>Status</th>
+                      <th>Last Used</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <div class="key-name">Zoho Books Sync</div>
+                        <div class="key-scope">Read notices · Read documents</div>
+                      </td>
+                      <td>
+                        <span class="key-value">sk_live_••••7f2a
+                          <button class="copy-btn" type="button" title="Copy">⧉</button>
+                        </span>
+                      </td>
+                      <td class="muted-cell">02 Jun 2026</td>
+                      <td style="color:var(--gold);font-family:var(--font-mono);font-weight:700;">31 Jul 2026<br><span style="font-weight:400;font-size:10.5px;">5 days left</span></td>
+                      <td><span class="pill pill-warn">Expiring soon</span></td>
+                      <td class="muted-cell">2 hours ago</td>
+                      <td>
+                        <div class="row-actions">
+                          <button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('regenModal').classList.add('open')">Regenerate</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="key-name">Tally ERP Integration</div>
+                        <div class="key-scope">Read notices</div>
+                      </td>
+                      <td>
+                        <span class="key-value">sk_live_••••9c31
+                          <button class="copy-btn" type="button" title="Copy">⧉</button>
+                        </span>
+                      </td>
+                      <td class="muted-cell">15 Jul 2026</td>
+                      <td class="muted-cell" style="font-family:var(--font-mono);">13 Sep 2026<br><span style="font-size:10.5px;">39 days left</span></td>
+                      <td><span class="pill pill-ok">Active</span></td>
+                      <td class="muted-cell">1 day ago</td>
+                      <td>
+                        <div class="row-actions">
+                          <button class="btn btn-ghost btn-sm" type="button">Regenerate</button>
+                          <button class="btn btn-danger btn-sm" type="button">Revoke</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="key-name">Internal Reporting Script</div>
+                        <div class="key-scope">Read notices · Read GSTIN registrations</div>
+                      </td>
+                      <td>
+                        <span class="key-value">sk_live_••••1e08</span>
+                      </td>
+                      <td class="muted-cell">20 May 2026</td>
+                      <td style="color:var(--red);font-family:var(--font-mono);font-weight:700;">18 Jul 2026<br><span style="font-weight:400;font-size:10.5px;">expired 8 days ago</span></td>
+                      <td><span class="pill pill-bad">Expired</span></td>
+                      <td class="muted-cell">12 days ago</td>
+                      <td>
+                        <div class="row-actions">
+                          <button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('regenModal').classList.add('open')">Regenerate</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="key-name">Old Zapier Webhook</div>
+                        <div class="key-scope">Read notices</div>
+                      </td>
+                      <td>
+                        <span class="key-value">sk_live_••••44b0</span>
+                      </td>
+                      <td class="muted-cell">10 Feb 2026</td>
+                      <td class="muted-cell">Revoked 03 Jun 2026</td>
+                      <td><span class="pill pill-off">Revoked</span></td>
+                      <td class="muted-cell">—</td>
+                      <td class="muted-cell">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col even">
+            <div class="section" style="margin-bottom:0;">
+              <div class="section-head">
+                <div class="section-title"><span class="glyph">◔</span> Key Lifecycle</div>
+              </div>
+              <div class="card card-pad steps-list">
+                <div class="step">
+                  <div class="step-num">1</div>
+                  <div>
+                    <div class="step-title">Generate a key</div>
+                    <div class="step-detail">Scoped to exactly what it needs to read — never write access, and never more than one client unless you choose your whole portfolio.</div>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="step-num">2</div>
+                  <div>
+                    <div class="step-title">Valid for 60 days</div>
+                    <div class="step-detail">Matches the GST portal's own session limit, so a key and the portal access behind it expire together.</div>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="step-num">3</div>
+                  <div>
+                    <div class="step-title">Reminded before it lapses</div>
+                    <div class="step-detail">An email goes out 15 days before expiry, and again at 7 days if it's still unrenewed.</div>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="step-num">4</div>
+                  <div>
+                    <div class="step-title">Regenerate, or let it lapse</div>
+                    <div class="step-detail">Regenerating invalidates the old key immediately — anything still using it fails until it's updated with the new one.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section" style="margin-bottom:0;">
+              <div class="section-head">
+                <div class="section-title"><span class="glyph">✦</span> What a Key Can and Cannot Do</div>
+              </div>
+              <div class="card card-pad">
+                <div class="scope-box" style="margin-bottom:10px;">
+                  <div><b>✓</b>Read notices, deadlines and documents for the scopes you grant</div>
+                  <div><b>✓</b>Be scoped to a single client or your whole portfolio</div>
+                  <div><b>✓</b>Be revoked instantly, with no effect on data already synced</div>
+                </div>
+                <div class="scope-box no">
+                  <div><b>✕</b>File anything, on the portal or anywhere else</div>
+                  <div><b>✕</b>See another practice's data</div>
+                  <div><b>✕</b>Outlive 60 days, even if nothing calls it</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <footer class="foot">LexOps · API Key Management · Data shown is illustrative</footer>
+      </div>
+
+      <!-- ============ VIEW: TEAM & ROLES ============ -->
+      <div class="view" id="view-team">
+        <div class="shell">
+
+          <div class="page-head">
+            <div class="page-title"><span class="glyph">⚇</span> Team &amp; Roles</div>
+            <button class="btn btn-primary" type="button" onclick="document.getElementById('inviteModal').classList.add('open')">
+              <span>＋</span> Invite team member
+            </button>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label">Team Members</div>
+              <div class="stat-value tabular">3</div>
+              <div class="stat-meta">Active, across 4 roles</div>
+            </div>
+            <div class="stat warn">
+              <div class="stat-label">Pending Invites</div>
+              <div class="stat-value tabular">1</div>
+              <div class="stat-meta">Invited 2 days ago</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Roles Defined</div>
+              <div class="stat-value tabular">4</div>
+              <div class="stat-meta">Partner, Reviewer, Associate, Client</div>
+            </div>
+            <div class="stat bad">
+              <div class="stat-label">Seats on Plan</div>
+              <div class="stat-value tabular">4 / 1</div>
+              <div class="stat-meta">Practice plan includes 1 user</div>
+            </div>
+          </div>
+
+          <div class="note danger top">
+            <strong>You're using 4 seats on a 1-user Practice plan.</strong> Everything above stays active for now, but renewing will require moving to the Firm plan (up to 8 users) — see Subscription to switch ahead of your next billing date.
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <div class="section-title"><span class="glyph">⚇</span> Members (4)</div>
+              <div class="section-sub">Every member's access is scoped by their role, not decided per person</div>
+            </div>
+            <div class="card">
+              <div class="table-wrap">
+                <table class="data">
+                  <thead>
+                    <tr>
+                      <th>Member</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th>Last Active</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <div class="member-cell">
+                          <div class="member-avatar">NR</div>
+                          <div>
+                            <div class="member-name">CA Naveen Raj <span style="color:var(--text3);font-weight:400;">(you)</span></div>
+                            <div class="member-email">naveenraj@nrajassociates.in</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span class="pill pill-role-partner">Partner</span></td>
+                      <td><span class="pill pill-ok">Active</span></td>
+                      <td class="muted-cell">Just now</td>
+                      <td class="muted-cell">—</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="member-cell">
+                          <div class="member-avatar">PI</div>
+                          <div>
+                            <div class="member-name">CA Priyanka Iyer</div>
+                            <div class="member-email">priyanka.iyer@nrajassociates.in</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span class="pill pill-role-reviewer">Reviewer</span></td>
+                      <td><span class="pill pill-ok">Active</span></td>
+                      <td class="muted-cell">3 hours ago</td>
+                      <td>
+                        <div class="row-actions">
+                          <button class="btn btn-ghost btn-sm" type="button" onclick="document.getElementById('roleModal').classList.add('open')">Change role</button>
+                          <button class="btn btn-danger btn-sm" type="button">Remove</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="member-cell">
+                          <div class="member-avatar">AM</div>
+                          <div>
+                            <div class="member-name">Arjun Mehta</div>
+                            <div class="member-email">arjun.mehta@nrajassociates.in</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span class="pill pill-role-associate">Associate</span></td>
+                      <td><span class="pill pill-ok">Active</span></td>
+                      <td class="muted-cell">Yesterday</td>
+                      <td>
+                        <div class="row-actions">
+                          <button class="btn btn-ghost btn-sm" type="button" onclick="document.getElementById('roleModal').classList.add('open')">Change role</button>
+                          <button class="btn btn-danger btn-sm" type="button">Remove</button>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="member-cell">
+                          <div class="member-avatar" style="background:var(--surface2);color:var(--text3);">KS</div>
+                          <div>
+                            <div class="member-name">Kavya Suresh</div>
+                            <div class="member-email">kavya.suresh@nrajassociates.in</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span class="pill pill-role-associate">Associate</span></td>
+                      <td><span class="pill pill-warn">Invited</span></td>
+                      <td class="muted-cell">—</td>
+                      <td>
+                        <div class="row-actions">
+                          <button class="btn btn-ghost btn-sm" type="button">Resend invite</button>
+                          <button class="btn btn-danger btn-sm" type="button">Withdraw</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="section" style="margin-bottom:0;">
+            <div class="section-head">
+              <div class="section-title"><span class="glyph">✦</span> What Each Role Can Do</div>
+            </div>
+            <div class="role-grid">
+              <div class="role-card">
+                <div class="role-card-head"><span class="role-card-name">Partner</span><span class="pill pill-role-partner">Full access</span></div>
+                <ul>
+                  <li class="can"><b>✓</b>Approve and file replies, manage billing and the team</li>
+                  <li class="can"><b>✓</b>See every client and every matter</li>
+                  <li class="cannot"><b>✕</b>Nothing — this is the practice owner's role</li>
+                </ul>
+              </div>
+              <div class="role-card">
+                <div class="role-card-head"><span class="role-card-name">Reviewer</span><span class="pill pill-role-reviewer">Approves work</span></div>
+                <ul>
+                  <li class="can"><b>✓</b>Approve drafts before filing, request changes</li>
+                  <li class="can"><b>✓</b>See every client and every matter</li>
+                  <li class="cannot"><b>✕</b>Manage billing, or invite/remove team members</li>
+                </ul>
+              </div>
+              <div class="role-card">
+                <div class="role-card-head"><span class="role-card-name">Associate</span><span class="pill pill-role-associate">Drafts work</span></div>
+                <ul>
+                  <li class="can"><b>✓</b>Draft replies and upload documents</li>
+                  <li class="can"><b>✓</b>See clients they're assigned to</li>
+                  <li class="cannot"><b>✕</b>Approve or file replies, or see unassigned clients</li>
+                </ul>
+              </div>
+              <div class="role-card">
+                <div class="role-card-head"><span class="role-card-name">Client</span><span class="pill pill-role-client">External, view-only</span></div>
+                <ul>
+                  <li class="can"><b>✓</b>View their own case status and upload requested documents</li>
+                  <li class="can"><b>✓</b>Message their assigned consultant</li>
+                  <li class="cannot"><b>✕</b>See any other client's data, draft, approve, or file anything</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <footer class="foot">LexOps · Team &amp; Roles · Data shown is illustrative</footer>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Global Search — ⌘K command palette, opened from the header's search chip -->
+<div class="search-backdrop" id="searchBackdrop" onclick="if (event.target === event.currentTarget) closeSearch()">
+  <div class="search-box">
+    <div class="search-input-row">
+      <span class="glyph">⌕</span>
+      <input type="text" id="searchInput" placeholder="Search notices, clients, GSTINs, pages…" oninput="renderSearchResults()">
+      <span class="search-esc">ESC</span>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- Upload documents modal (Client Portal) -->
+<div class="modal-backdrop" id="uploadModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Upload documents</h3>
+      <button class="modal-close" type="button" onclick="document.getElementById('uploadModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="drop-zone">
+        <div class="glyph">⇧</div>
+        <p><strong style="color:var(--text2)">Drop files here</strong><br>or choose them from your device</p>
+      </div>
+      <ul>
+        <li>Purchase invoices, April–June 2024</li>
+        <li>Godown lease agreement</li>
+      </ul>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" onclick="document.getElementById('uploadModal').classList.remove('open')">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="document.getElementById('uploadModal').classList.remove('open')">Submit documents</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Generate key modal (API Keys) -->
+<div class="modal-backdrop" id="createModal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3 id="createModalTitle">Generate a New API Key</h3>
+      <button class="modal-close" type="button" onclick="closeCreateModal()">✕</button>
+    </div>
+    <div class="modal-body" id="createModalBody">
+      <div class="field">
+        <label>Name</label>
+        <div class="hint">Something that tells you what's using it later.</div>
+        <input type="text" placeholder="e.g. Zoho Books Sync">
+      </div>
+      <div class="field">
+        <label>Scope</label>
+        <div class="hint">Grant only what this integration actually needs.</div>
+        <div class="checkbox-row"><input type="checkbox" checked><span>Read notices</span></div>
+        <div class="checkbox-row"><input type="checkbox"><span>Read documents</span></div>
+        <div class="checkbox-row"><input type="checkbox"><span>Read GSTIN registrations</span></div>
+        <div class="checkbox-row"><input type="checkbox"><span>Read deadlines</span></div>
+      </div>
+      <div class="field">
+        <label>Applies to</label>
+        <select>
+          <option>Mahindra Agri Solutions Ltd. only</option>
+          <option>Whole portfolio (both clients)</option>
+        </select>
+      </div>
+      <div class="note top" style="margin-bottom:0;">
+        Keys are valid for <strong>60 days</strong> from generation. You'll be reminded by email at 15 and 7 days before it expires.
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" onclick="closeCreateModal()">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="showRevealStep()">Generate key</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Regenerate confirmation modal (API Keys) -->
+<div class="modal-backdrop" id="regenModal">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <h3>Regenerate this key?</h3>
+      <button class="modal-close" type="button" onclick="document.getElementById('regenModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="note danger" style="margin-bottom:0;">
+        <strong>The current key stops working immediately.</strong> Anything still using it — the integration this was generated for — will fail authentication until it's updated with the new key.
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" onclick="document.getElementById('regenModal').classList.remove('open')">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="document.getElementById('regenModal').classList.remove('open')">Regenerate anyway</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Invite team member modal (Team & Roles) -->
+<div class="modal-backdrop" id="inviteModal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>Invite a Team Member</h3>
+      <button class="modal-close" type="button" onclick="document.getElementById('inviteModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Email</label>
+        <div class="hint">They'll get an invite to set a password and join your practice.</div>
+        <input type="text" placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label>Role</label>
+        <div class="hint">Decides what they can see and do — see the role reference below.</div>
+        <select>
+          <option>Associate — drafts replies, uploads documents</option>
+          <option>Reviewer — approves drafts before filing</option>
+          <option>Partner — full access, including billing and team</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Client access</label>
+        <select>
+          <option>All clients</option>
+          <option>Mahindra Agri Solutions Ltd. only</option>
+          <option>Tata Chemicals Ltd. only</option>
+        </select>
+      </div>
+      <div class="note danger top" style="margin-bottom:0;">
+        Your Practice plan includes 1 user. Adding this member brings you to 5 seats — you'll need the Firm plan before your next renewal to keep everyone active.
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" onclick="document.getElementById('inviteModal').classList.remove('open')">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="document.getElementById('inviteModal').classList.remove('open')">Send invite</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Change role modal (Team & Roles) -->
+<div class="modal-backdrop" id="roleModal">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <h3>Change Role</h3>
+      <button class="modal-close" type="button" onclick="document.getElementById('roleModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>New role</label>
+        <select>
+          <option>Associate — drafts replies, uploads documents</option>
+          <option selected>Reviewer — approves drafts before filing</option>
+          <option>Partner — full access, including billing and team</option>
+        </select>
+      </div>
+      <div class="note top" style="margin-bottom:0;">
+        Takes effect immediately. They'll keep access to anything already assigned to them under the old role.
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" onclick="document.getElementById('roleModal').classList.remove('open')">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="document.getElementById('roleModal').classList.remove('open')">Save role</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---- view switching (mirrors the mockup's own showView(id, navEl) pattern) ----
+  var VIEW_LABELS = { 'client-portal': 'Client Portal', 'api-keys': 'API Keys', 'team': 'Team & Roles' };
+
+  function showView(id, navEl) {
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
+    document.getElementById('view-' + id).classList.add('active');
+
+    document.querySelectorAll('.sidebar-nav .nav-item').forEach(function (n) { n.classList.remove('active'); });
+    if (navEl) navEl.closest('.nav-item').classList.add('active');
+
+    document.getElementById('crumbCurrent').textContent = VIEW_LABELS[id];
+
+    // jump the content pane back to the top on every switch, like a real route change
+    document.querySelector('.content').scrollTop = 0;
+
+    // closing the mobile drawer after picking a page, same as the real Sidebar
+    document.getElementById('appFrame').classList.remove('menu-open');
+  }
+
+  // ---- Global Search: ⌘K command palette over a small fixture dataset ----
+  // "Pages" rows have a goto — clicking one calls showView() directly, so
+  // search doubles as a quick switcher across the pages this file has.
+  var SEARCH_ITEMS = [
+    { group: 'Pages', icon: '◫', title: 'Client Portal', meta: 'What your client sees', goto: 'client-portal' },
+    { group: 'Pages', icon: '⚿', title: 'API Keys', meta: 'Manage integration credentials', goto: 'api-keys' },
+    { group: 'Pages', icon: '⚇', title: 'Team & Roles', meta: 'Members, invites, permissions', goto: 'team' },
+    { group: 'Notices', icon: '≡', title: 'REG-17 · Registration Cancellation Notice', meta: 'Mahindra Agri · due in 4 days', goto: 'client-portal' },
+    { group: 'Notices', icon: '≡', title: 'ASMT-10 · Scrutiny of Returns', meta: 'Mahindra Agri · in progress', goto: 'client-portal' },
+    { group: 'Notices', icon: '≡', title: 'MOV-07 · Detention of Goods in Transit', meta: 'Mahindra Agri · resolved', goto: 'client-portal' },
+    { group: 'Clients', icon: '◈', title: 'Mahindra Agri Solutions Ltd.', meta: 'Agri-Input Manufacturing', goto: null },
+    { group: 'Clients', icon: '◈', title: 'Tata Chemicals Ltd.', meta: 'Specialty Chemicals & Pharmaceuticals', goto: null },
+    { group: 'GSTINs', icon: '⚯', title: '27AABCM4321K1Z5', meta: 'Maharashtra · Mahindra Agri', goto: null },
+    { group: 'GSTINs', icon: '⚯', title: '29AABCM4321K1Z9', meta: 'Karnataka · Mahindra Agri', goto: null },
+    { group: 'Team', icon: '⚇', title: 'CA Priyanka Iyer', meta: 'Reviewer', goto: 'team' },
+    { group: 'Team', icon: '⚇', title: 'Arjun Mehta', meta: 'Associate', goto: 'team' },
+    { group: 'Keys', icon: '⚿', title: 'Zoho Books Sync', meta: 'API key · expiring in 5 days', goto: 'api-keys' },
+  ];
+
+  function openSearch() {
+    document.getElementById('searchBackdrop').classList.add('open');
+    var input = document.getElementById('searchInput');
+    input.value = '';
+    renderSearchResults();
+    input.focus();
+  }
+  function closeSearch() {
+    document.getElementById('searchBackdrop').classList.remove('open');
+  }
+  function goFromSearch(id) {
+    closeSearch();
+    if (!id) return;
+    var navEl = document.querySelector('#nav-' + id + ' button, #nav-' + id + ' a');
+    showView(id, navEl);
+  }
+  function renderSearchResults() {
+    var q = document.getElementById('searchInput').value.trim().toLowerCase();
+    var matches = SEARCH_ITEMS.filter(function (item) {
+      return !q || item.title.toLowerCase().indexOf(q) !== -1 || item.meta.toLowerCase().indexOf(q) !== -1;
+    });
+    var results = document.getElementById('searchResults');
+    if (!matches.length) {
+      results.innerHTML = '<div class="search-empty">No matches for "' + q + '"</div>';
+      return;
+    }
+    var groups = [];
+    matches.forEach(function (item) {
+      if (groups.indexOf(item.group) === -1) groups.push(item.group);
+    });
+    results.innerHTML = groups.map(function (group) {
+      var rows = matches.filter(function (item) { return item.group === group; }).map(function (item) {
+        return '<button class="search-row" type="button" onclick="goFromSearch(' + (item.goto ? "'" + item.goto + "'" : 'null') + ')">' +
+          '<span class="search-row-icon">' + item.icon + '</span>' +
+          '<span><span class="search-row-title">' + item.title + '</span>' +
+          '<div class="search-row-meta">' + item.meta + '</div></span>' +
+          (item.goto ? '<span class="search-row-go">Open →</span>' : '') +
+          '</button>';
+      }).join('');
+      return '<div class="search-group-label">' + group + '</div>' + rows;
+    }).join('');
+  }
+  document.addEventListener('keydown', function (event) {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openSearch();
+    }
+    if (event.key === 'Escape') closeSearch();
+  });
+
+  // ---- Generate key modal: swaps its own body for a one-time key reveal ----
+  function closeCreateModal() {
+    document.getElementById('createModal').classList.remove('open');
+    setTimeout(resetCreateModal, 200);
+  }
+  window.addEventListener('DOMContentLoaded', function () {
+    var body = document.getElementById('createModalBody');
+    body.setAttribute('data-original', body.innerHTML);
+  });
+  function resetCreateModal() {
+    document.getElementById('createModalTitle').textContent = 'Generate a New API Key';
+    var body = document.getElementById('createModalBody');
+    body.innerHTML = body.getAttribute('data-original');
+  }
+  function showRevealStep() {
+    document.getElementById('createModalTitle').textContent = 'Key generated';
+    document.getElementById('createModalBody').innerHTML =
+      '<div class="note top">This is the only time the full key is shown. Copy it now and store it with the integration — LexOps only ever shows the masked version after this.</div>' +
+      '<div class="field"><label>New key</label>' +
+      '<div class="reveal-box"><span>sk_live_••••••••••••••••••••••••7c6d</span>' +
+      '<button class="copy-btn" type="button" title="Copy" style="font-size:14px;">⧉</button></div></div>' +
+      '<div class="reveal-warn"><span>◔</span><span>Valid until <strong>28 Sep 2026</strong> (60 days from today). You\'ll get a reminder on 13 Sep and again on 21 Sep.</span></div>' +
+      '<div class="modal-actions"><button class="btn btn-primary" type="button" onclick="closeCreateModal()">Done</button></div>';
+  }
+</script>
+
+</body>
+</html>

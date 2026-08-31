@@ -1,0 +1,74 @@
+/* brand token set — new purple identity, layered the same way as the
+   tokens in globals.css: raw values in :root, mapped into tailwind
+   utilities via @theme inline */
+:root {
+  --primary: #371e71;
+  --primary-foreground: #ffffff;
+  --secondary: #1d1235;
+  --secondary-foreground: #ffffff;
+  --light-blue: #ede6ff;
+  --light-blue-foreground: var(--primary);
+  --ghost-white: #f9fafb;
+  --ghost-white-foreground: #000000;
+  --dark-grey: #1e1e1e;
+  --dark-grey-foreground: #ffffff;
+
+  --light-red: #fef2f2;
+  --medium-red: #ef4444;
+  --dark-red: #b91c1b;
+  --light-red-foreground: var(--medium-red);
+  --medium-red-foreground: #ffffff;
+  --dark-red-foreground: #ffffff;
+
+  --light-green: #d9f9e1;
+  --medium-green: #10b981;
+  --dark-green: #047857;
+  --light-green-foreground: var(--dark-green);
+  --medium-green-foreground: #ffffff;
+  --dark-green-foreground: #ffffff;
+
+  --light-warning: #fff0d6;
+  --medium-warning: #f59e0b;
+  --dark-warning: #b4530a;
+  --light-warning-foreground: var(--dark-warning);
+  --medium-warning-foreground: #ffffff;
+  --dark-warning-foreground: #ffffff;
+
+  --title-foreground: #1d2939;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-light-blue: var(--light-blue);
+  --color-light-blue-foreground: var(--light-blue-foreground);
+  --color-ghost-white: var(--ghost-white);
+  --color-ghost-white-foreground: var(--ghost-white-foreground);
+  --color-dark-grey: var(--dark-grey);
+  --color-dark-grey-foreground: var(--dark-grey-foreground);
+
+  --color-light-red: var(--light-red);
+  --color-medium-red: var(--medium-red);
+  --color-dark-red: var(--dark-red);
+  --color-light-red-foreground: var(--light-red-foreground);
+  --color-medium-red-foreground: var(--medium-red-foreground);
+  --color-dark-red-foreground: var(--dark-red-foreground);
+
+  --color-light-green: var(--light-green);
+  --color-medium-green: var(--medium-green);
+  --color-dark-green: var(--dark-green);
+  --color-light-green-foreground: var(--light-green-foreground);
+  --color-medium-green-foreground: var(--medium-green-foreground);
+  --color-dark-green-foreground: var(--dark-green-foreground);
+
+  --color-light-warning: var(--light-warning);
+  --color-medium-warning: var(--medium-warning);
+  --color-dark-warning: var(--dark-warning);
+  --color-light-warning-foreground: var(--light-warning-foreground);
+  --color-medium-warning-foreground: var(--medium-warning-foreground);
+  --color-dark-warning-foreground: var(--dark-warning-foreground);
+
+  --color-title-foreground: var(--title-foreground);
+}

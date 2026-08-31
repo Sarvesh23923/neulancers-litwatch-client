@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "./colors.css";
+
+/* light theme only, no dark mode for now */
+:root {
+  /* backgrounds & surfaces */
+  --bg: #f0f2f5;
+  --surface: #ffffff;
+  --surface2: #f4f6f9;
+
+  /* borders */
+  --border: #dde1e7;
+  --border2: #e8ebf0;
+
+  /* text */
+  --text: #1a1d23;
+  --text2: #4b5563;
+  --text3: #9ca3af;
+
+  /* accent / semantic */
+  --azure: var(--primary);
+  --accent: var(--primary);
+  --gold: #c47a0a;
+  --red: #c0392b;
+  --green: #1e7e34;
+  --purple: #6c40c9;
+  --teal: #0c7b83;
+  --accent-dim: rgba(55, 30, 113, 0.09);
+
+  /* layout */
+  --sidebar-w: 232px;
+  --header-h: 54px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  /* shadows */
+  --shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.1);
+
+  /* fonts */
+  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* was var(--font-jetbrains-mono) first — dropped in layout.tsx (see the
+     comment there), and an unset var() here would invalidate the whole list
+     rather than just skip to the next font, so it's gone from here too */
+  --font-mono-app: "SFMono-Regular", Consolas, monospace;
+}
+
+/* hook the tokens above into tailwind so we get utilities like bg-surface2, text-text2 etc */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+
+  --color-border: var(--border);
+  --color-border2: var(--border2);
+
+  --color-text: var(--text);
+  --color-text2: var(--text2);
+  --color-text3: var(--text3);
+
+  --color-azure: var(--azure);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --color-red: var(--red);
+  --color-green: var(--green);
+  --color-purple: var(--purple);
+  --color-teal: var(--teal);
+  --color-accent-dim: var(--accent-dim);
+
+  --spacing-sidebar-w: var(--sidebar-w);
+  --spacing-header-h: var(--header-h);
+
+  --radius-app: var(--radius);
+  --radius-app-lg: var(--radius-lg);
+
+  --shadow-app: var(--shadow);
+  --shadow-app-md: var(--shadow-md);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono-app);
+}
+
+/* this is a fixed-viewport desktop shell, not a responsive site -
+   html/body/#app are pinned to the viewport and we don't scroll the page itself,
+   individual panes handle their own scrolling */
+html,
+body {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+#app {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* thin scrollbar everywhere a pane scrolls (sidebar nav, table overflow, the
+   active-client dropdown, drawers, ...) — without this, every one of those
+   falls back to the browser's full-width native scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+/* use on ids, timestamps, numeric values - anywhere data should feel tabular */
+.mono {
+  font-family: var(--font-mono-app);
+}
+
+/* recharts marks its chart root and tooltip box focusable, so clicking a chart draws
+   a stray focus rectangle. charts are switched to accessibilityLayer={false}; this
+   clears the ring on anything else inside that still takes focus on click */
+.recharts-wrapper:focus,
+.recharts-wrapper :focus {
+  outline: none;
+}
+
+/* caret on the chart tooltips. recharts flips the card to the other side of the cursor
+   near a chart edge and tags the wrapper -left/-right, so the caret swaps edges with it
+   and keeps pointing at the hovered point */
+.chart-caret {
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  transform: translateY(-50%) rotate(45deg);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.recharts-tooltip-wrapper-left .chart-caret {
+  left: auto;
+  right: -7px;
+  border-left: none;
+  border-bottom: none;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
